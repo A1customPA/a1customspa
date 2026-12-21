@@ -214,6 +214,23 @@ h1, h2, h3, h4 {
 .svc-card h3 { font-size: 1.2rem; margin-bottom: 8px; }
 .svc-card p { color: var(--muted); font-size: 0.95rem; }
 
+.svc-wide {
+  margin-top: 22px; padding: 30px 34px;
+  display: flex; align-items: center; justify-content: space-between; gap: 28px;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background:
+    radial-gradient(520px 200px at 0% 0%, rgba(232, 182, 76, 0.08), transparent 70%),
+    var(--bg-2);
+}
+.svc-wide h3 { font-size: 1.35rem; margin: 6px 0 8px; }
+.svc-wide p { color: var(--muted); font-size: 0.95rem; max-width: 560px; }
+.svc-wide-cta { display: flex; flex-direction: column; align-items: flex-end; gap: 14px; flex-shrink: 0; }
+.svc-wide .price-tag { margin-top: 0; font-size: 1.5rem; white-space: nowrap; }
+@media (max-width: 760px) {
+  .svc-wide { flex-direction: column; align-items: flex-start; padding: 26px 24px; }
+  .svc-wide-cta { align-items: flex-start; }
+}
+
 .price-tag {
   display: inline-block; margin-top: 14px;
   font-family: var(--font-display); font-style: italic; font-weight: 700;
@@ -270,6 +287,17 @@ h1, h2, h3, h4 {
   text-transform: uppercase; letter-spacing: 0.1em; font-size: 1.05rem;
 }
 .same-day b { color: var(--gold); }
+.pay-note {
+  margin-top: 16px; text-align: center; padding: 18px 22px;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg);
+  color: var(--muted); font-size: 0.97rem;
+}
+.pay-note b { color: var(--text); }
+.pay-note small { display: block; margin-top: 4px; font-size: 0.76rem; opacity: 0.75; }
+.pay-badge {
+  display: inline-block; margin-right: 8px; padding: 4px 11px; border-radius: 30px;
+  background: #b2fce4; color: #000; font-weight: 700; font-size: 0.78rem; letter-spacing: 0.02em;
+}
 
 /* ---------- gallery ---------- */
 .masonry { columns: 3; column-gap: 18px; }
@@ -458,7 +486,7 @@ footer {
 .foot-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
 .foot-inner img { height: 44px; }
 .foot-inner p { color: var(--muted); font-size: 0.82rem; }
-.foot-links { display: flex; gap: 22px; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 10px 22px; }
 .foot-links a { color: var(--muted); font-size: 0.85rem; transition: color 0.2s; }
 .foot-links a:hover { color: var(--gold-2); }
 
@@ -508,7 +536,10 @@ footer {
 }
 .pick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .pick-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
-.pick-card input { position: absolute; opacity: 0; pointer-events: none; }
+.pick-grid .pick-wide { grid-column: 1 / -1; }
+.pick-card { position: relative; }
+/* 1px so the hidden radio can't stick out past the card and widen the page on phones */
+.pick-card input { position: absolute; left: 0; top: 0; width: 1px; height: 1px; padding: 0; margin: 0; opacity: 0; pointer-events: none; }
 .pick-card span.card {
   display: block; cursor: pointer; text-align: center;
   background: var(--bg); border: 1px solid rgba(255, 255, 255, 0.14);
@@ -573,4 +604,86 @@ footer {
   .action-bar { display: grid; }
   body { padding-bottom: 76px; }
   .pick-grid, .pick-grid.cols-3 { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---------- checkout: day picker + card ---------- */
+.cal { background: var(--bg); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 14px; padding: 16px; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.cal-title { font-family: var(--font-display); font-style: italic; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.95rem; }
+.cal-nav {
+  width: 38px; height: 38px; border-radius: 10px; cursor: pointer;
+  background: transparent; color: var(--text); border: 1px solid rgba(255, 255, 255, 0.18); font-size: 1.2rem; line-height: 1;
+}
+.cal-nav:disabled { opacity: 0.25; cursor: default; }
+.cal-dow, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cal-dow span { text-align: center; font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-bottom: 6px; }
+.cal-day {
+  aspect-ratio: 1; border-radius: 10px; cursor: pointer;
+  background: var(--bg-2); color: var(--text); border: 1px solid rgba(255, 255, 255, 0.12);
+  font-family: var(--font-body); font-size: 0.95rem; font-weight: 600;
+  transition: border-color 0.15s, background 0.15s;
+}
+.cal-day:hover:not(:disabled) { border-color: var(--gold); }
+.cal-day:disabled { background: transparent; border-color: transparent; color: rgba(255, 255, 255, 0.22); cursor: default; }
+.cal-day.full { text-decoration: line-through; }
+.cal-day.picked { background: linear-gradient(115deg, var(--gold), var(--gold-2)); color: #120c02; border-color: transparent; }
+.cal-picked { margin-top: 12px; font-size: 0.92rem; color: var(--muted); }
+.cal-picked.on { color: var(--gold); font-weight: 600; }
+.time-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.time-btn {
+  padding: 14px 10px; border-radius: 10px; cursor: pointer;
+  background: var(--bg-2); color: var(--text); border: 1px solid rgba(255, 255, 255, 0.14);
+  font-family: var(--font-body); font-size: 0.95rem; font-weight: 600;
+}
+.time-btn small { display: block; font-weight: 400; font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+.time-btn:hover:not(:disabled) { border-color: var(--gold); }
+.time-btn:disabled { background: transparent; color: rgba(255, 255, 255, 0.25); text-decoration: line-through; cursor: default; }
+.time-btn.picked { background: linear-gradient(115deg, var(--gold), var(--gold-2)); color: #120c02; border-color: transparent; }
+.time-btn.picked small { color: #120c02; }
+.pay-summary {
+  display: flex; justify-content: space-between; align-items: center; gap: 14px;
+  background: var(--bg); border: 1px solid rgba(232, 182, 76, 0.35); border-radius: 12px;
+  padding: 14px 16px; margin-bottom: 14px; font-size: 0.95rem;
+}
+.pay-summary small { display: block; color: var(--muted); font-size: 0.8rem; }
+.pay-summary b { font-family: var(--font-display); font-style: italic; color: var(--gold); white-space: nowrap; }
+#card-container { min-height: 90px; }
+.form-card label.check {
+  display: flex; gap: 12px; align-items: flex-start; margin-top: 6px;
+  font-family: var(--font-body); font-style: normal; font-weight: 400;
+  font-size: 0.88rem; letter-spacing: 0; text-transform: none; color: var(--muted); cursor: pointer;
+}
+.form-card label.check input { width: 20px; height: 20px; flex-shrink: 0; margin-top: 2px; padding: 0; accent-color: var(--gold); }
+.form-card label.check b { color: var(--text); }
+#form-error { margin-top: 14px; font-size: 0.92rem; }
+
+/* ---------- terms page ---------- */
+.legal { max-width: 780px; }
+.legal h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 16px 0 8px; }
+.legal h2 { font-size: 1.15rem; margin: 34px 0 10px; }
+.legal p, .legal li { color: var(--muted); font-size: 0.98rem; line-height: 1.65; }
+.legal ul { margin: 0 0 0 20px; }
+.legal li { margin-bottom: 8px; }
+.legal b { color: var(--text); }
+.legal a:not(.btn) { color: var(--gold); }
+.legal-date { font-size: 0.85rem; margin-bottom: 18px; }
+
+/* ---------- logo mark on cropped photos ----------
+   Every photo and video file has the logo stamped into its bottom-right
+   corner. These cards crop the photo, which cuts the stamp off, so the logo
+   is drawn over the card instead. */
+.blog-card .media { position: relative; }
+.svc-card .media::before, .blog-card .media::before {
+  content: ""; position: absolute; right: 3%; bottom: 5%; z-index: 2;
+  width: 28%; aspect-ratio: 920 / 394; opacity: 0.92; pointer-events: none;
+  background: url("../assets/img/logo-transparent.png") center / contain no-repeat;
+}
+.svc-card .media::before { bottom: 20%; } /* clear of the card title */
+
+/* phones: give the calendar days more room to tap */
+@media (max-width: 480px) {
+  .form-card { padding: 26px 20px; }
+  .cal { padding: 10px 8px; }
+  .cal-dow, .cal-grid { gap: 4px; }
+  .cal-day { font-size: 1rem; }
 }

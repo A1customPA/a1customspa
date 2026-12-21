@@ -1,4 +1,13 @@
 [build]
+  command = "sh scripts/build.sh"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# Local preview serves the source folder directly (no rebuild needed)
+[dev]
   publish = "."
 
 [[redirects]]
@@ -11,3 +20,8 @@
   for = "/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/admin.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"

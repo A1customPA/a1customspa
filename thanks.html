@@ -31,9 +31,9 @@
   <section class="hero" style="min-height: 100svh;">
     <canvas id="starfield"></canvas>
     <div class="container" style="position:relative; z-index:2; text-align:center; max-width:640px;">
-      <span class="eyebrow">Request Received ⚡</span>
-      <h1 style="font-size: clamp(2rem, 5vw, 3.2rem); margin: 18px 0 20px;">You're Almost <span class="gold-text">Locked In</span></h1>
-      <p class="hero-sub" style="margin: 0 auto 34px;">
+      <span class="eyebrow" id="thanks-eyebrow">Request Received ⚡</span>
+      <h1 id="thanks-title" style="font-size: clamp(2rem, 5vw, 3.2rem); margin: 18px 0 20px;">You're Almost <span class="gold-text">Locked In</span></h1>
+      <p class="hero-sub" id="thanks-sub" style="margin: 0 auto 34px;">
         We got your booking request. We'll text you shortly to confirm your date.
         Your appointment is <b>locked in once your $100 deposit is paid</b> — it counts toward your total.
       </p>
@@ -64,12 +64,40 @@
   <script src="js/main.js"></script>
   <script>
     (function () {
+      // Paid at checkout: show the confirmed booking instead of the deposit button
+      var paid = null;
+      if (/[?&]paid=1/.test(location.search)) {
+        try { paid = JSON.parse(sessionStorage.getItem("a1-booking") || "null"); } catch (e) {}
+      }
+      if (paid && paid.ok) {
+        document.getElementById("thanks-eyebrow").textContent = "Deposit Paid ⚡";
+        document.getElementById("thanks-title").innerHTML = 'You\'re <span class="gold-text">Locked In</span>';
+        var sub = document.getElementById("thanks-sub");
+        sub.textContent = "";
+        var line = function (text, bold) { var el = document.createElement(bold ? "b" : "span"); el.textContent = text; sub.appendChild(el); sub.appendChild(document.createElement("br")); };
+        line(paid.job, true);
+        line(paid.when);
+        if (paid.where) line(paid.where);
+        line("$" + paid.deposit + " deposit paid" + (paid.cardLabel ? " · " + paid.cardLabel : "") + " — it counts toward your total.");
+        line("We'll text you before your install with drop-off details, and call you as soon as your car is ready for pickup.");
+        var fb = document.getElementById("deposit-fallback");
+        if (paid.receiptUrl && /^https:\/\/[^/]*squareup(sandbox)?\.com\//.test(paid.receiptUrl)) {
+          fb.textContent = "";
+          var a = document.createElement("a");
+          a.href = paid.receiptUrl; a.target = "_blank"; a.rel = "noopener"; a.style.color = "var(--gold)";
+          a.textContent = "View your Square receipt";
+          fb.appendChild(a);
+        } else {
+          fb.textContent = "Your receipt is on its way to your email.";
+        }
+        return;
+      }
       var url = (window.A1_CONFIG || {}).DEPOSIT_PAYMENT_URL;
       if (url) {
         document.getElementById("deposit-link").href = url;
         document.getElementById("deposit-cta").style.display = "block";
         document.getElementById("deposit-fallback").textContent =
-          "Paying the deposit now guarantees your slot. It goes toward your final price.";
+          "Paying the deposit now guarantees your slot. It goes toward your final price. Afterpay accepted at checkout.";
       }
     })();
   </script>

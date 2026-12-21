@@ -21,9 +21,9 @@
     "@context": "https://schema.org",
     "@type": "AutoRepair",
     "name": "A1 Customs PA",
-    "description": "Custom automotive ambient lighting and starlight headliner installation with same-day turnaround.",
+    "description": "Custom automotive ambient lighting, starlight headliner installation, and upholstery with same-day turnaround.",
     "telephone": "+1-732-812-1285",
-    "address": {"@type": "PostalAddress", "streetAddress": "739 E Congress St", "addressLocality": "Allentown", "addressRegion": "PA", "postalCode": "18109"},
+    "address": [{"@type": "PostalAddress", "streetAddress": "739 E Congress St", "addressLocality": "Allentown", "addressRegion": "PA", "postalCode": "18109"}, {"@type": "PostalAddress", "streetAddress": "137 Willow St", "addressLocality": "Yonkers", "addressRegion": "NY"}],
     "email": "paa1customs@gmail.com",
     "areaServed": ["Pennsylvania", "New York", "New Jersey"],
     "sameAs": ["https://www.instagram.com/a1customs_pa", "https://www.facebook.com/people/A1-Customs-PA/61580493064433/"],
@@ -40,8 +40,9 @@
       {"@type": "Question", "name": "Will installing ambient lighting damage my car?", "acceptedAnswer": {"@type": "Answer", "text": "No. Panels are removed with proper trim tools, wiring is hidden and tapped cleanly so it won't drain the battery or cause error codes, and everything returns to factory fit."}},
       {"@type": "Question", "name": "Can I change the ambient lighting colors?", "acceptedAnswer": {"@type": "Answer", "text": "Yes — you control millions of colors, brightness, zones, and music-sync modes from your phone."}},
       {"@type": "Question", "name": "Can you put a custom logo in a starlight headliner?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Stars are hand-placed one at a time, so they can be shaped into custom logos. Logo work is quoted per design."}},
-      {"@type": "Question", "name": "Where is A1 Customs PA located and do you travel?", "acceptedAnswer": {"@type": "Answer", "text": "The A1 Customs PA shop is at 739 E Congress St, Allentown, PA 18109. Mobile installs are available across PA, New York, and New Jersey for an additional travel fee quoted by location."}},
-      {"@type": "Question", "name": "How do I book an appointment?", "acceptedAnswer": {"@type": "Answer", "text": "Send a booking request online, A1 Customs PA confirms your date by text, then a $100 deposit locks it in and counts toward your total."}},
+      {"@type": "Question", "name": "Where is A1 Customs PA located and do you travel?", "acceptedAnswer": {"@type": "Answer", "text": "A1 Customs PA has two shops: 739 E Congress St, Allentown, PA 18109 and 137 Willow St, Yonkers, NY. Mobile installs are available across PA, New York, and New Jersey for an additional travel fee quoted by location."}},
+      {"@type": "Question", "name": "How do I book an appointment?", "acceptedAnswer": {"@type": "Answer", "text": "Book online: pick your install, a day and a drop-off time, then pay the $100 deposit by card. Your date is locked in on the spot and the deposit counts toward your total."}},
+      {"@type": "Question", "name": "Do you accept Afterpay?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. A1 Customs PA accepts Afterpay at checkout, so you can split your payment into 4 interest-free installments, subject to Afterpay approval."}},
       {"@type": "Question", "name": "What happens if I miss my appointment?", "acceptedAnswer": {"@type": "Answer", "text": "You get one free make-up date. If the second appointment is missed, the deposit is forfeited."}}
     ]
   }
@@ -88,7 +89,7 @@
       </div>
       <div class="hero-media">
         <div class="phone-frame">
-          <video src="assets/video/rainbow-starlight.mp4" poster="assets/poster/rainbow-starlight.jpg" autoplay muted loop playsinline></video>
+          <video src="assets/video/g-wagon-ambient-night.mp4" poster="assets/poster/g-wagon-ambient-night.jpg" autoplay muted loop playsinline></video>
         </div>
       </div>
     </div>
@@ -150,9 +151,21 @@
           <li><span class="veh">Shooting Stars<small>Stars that streak across your starlight roof</small></span><span class="amt"><small>STARTING FROM</small>$150</span></li>
           <li><span class="veh">Sunroof Ambient<small>Glow accent around your sunroof</small></span><span class="amt"><small>STARTING FROM</small>$175</span></li>
           <li><span class="veh">Custom Star Logo<small>Your logo hand-placed in the starlight</small></span><span class="amt"><small>STARTING FROM</small>$175</span></li>
+          <li><span class="veh">Footwell Lights<small>Glow under the dash, front and rear</small></span><span class="amt">$75</span></li>
+          <li><span class="veh">Door Handle Lights<small>Lit door handles, matched to your ambient color</small></span><span class="amt">$75</span></li>
+          <li><span class="veh">Storage Lights<small>Light up your pockets, cubbies &amp; storage areas</small></span><span class="amt">$75</span></li>
         </ul>
       </div>
-      <div class="same-day reveal">⚡ All lighting packages — <b>same-day turnaround</b>. Drop off in the morning, drive out glowing tonight.</div>
+      <div class="price-col reveal" style="background: var(--bg); margin-top: 22px;">
+        <h3>Upholstery</h3>
+        <p class="col-sub">Custom interior upholstery work, priced by vehicle</p>
+        <ul class="price-rows">
+          <li><span class="veh">Custom Upholstery<small>Depends on the vehicle · same-day turnaround</small></span><span class="amt">$400 – $1,000+</span></li>
+        </ul>
+        <a href="book.html" class="btn btn-ghost" style="align-self:flex-start;">Get An Upholstery Quote</a>
+      </div>
+      <div class="same-day reveal">⚡ All lighting packages &amp; upholstery — <b>same-day turnaround</b>. Drop off in the morning, drive out glowing tonight.</div>
+      <div class="pay-note reveal"><span class="pay-badge">Afterpay</span> We accept <b>Afterpay</b> at checkout — split your total into 4 interest-free payments. <small>Subject to Afterpay approval.</small></div>
     </div>
   </section>
 
@@ -165,10 +178,13 @@
           <h2>Lock In Your Spot</h2>
           <p>We run a tight same-day schedule, so every appointment is secured with a deposit that counts toward your final price.</p>
           <ul class="deposit-rules">
-            <li>A <b>$100 deposit</b> is required to lock in your appointment.</li>
+            <li>A <b>$100 deposit</b>, paid by card when you book online, locks in your appointment.</li>
+            <li><b>Afterpay accepted</b> at checkout — pay over time in 4 interest-free payments.</li>
+            <li>Deposits are <b>non-refundable</b>.</li>
             <li>Miss your appointment? No stress — you get <b>one make-up date</b>.</li>
             <li>Miss the second date and the deposit is forfeited.</li>
           </ul>
+          <p style="margin-top:14px; font-size:0.9rem;"><a href="terms.html" style="color:var(--gold);">Read the full booking &amp; service terms →</a></p>
         </div>
         <div class="deposit-amount">
           <div class="big">$100</div>
@@ -210,6 +226,17 @@
           </div>
         </article>
       </div>
+      <article class="svc-wide reveal">
+        <div>
+          <span class="eyebrow">Also At A1</span>
+          <h3>Custom Upholstery</h3>
+          <p>We do upholstery too — priced by vehicle, with the same same-day turnaround as our lighting installs.</p>
+        </div>
+        <div class="svc-wide-cta">
+          <span class="price-tag">$400 – $1,000+</span>
+          <a href="book.html" class="btn btn-gold">Get A Quote</a>
+        </div>
+      </article>
     </div>
   </section>
 
@@ -223,7 +250,7 @@
       <div class="pricing-wrap" style="grid-template-columns: 1fr 1fr;">
         <div class="price-col reveal" style="background: var(--bg-2);">
           <h3>🏁 At The Shop</h3>
-          <p class="col-sub">739 E Congress St, Allentown, PA 18109</p>
+          <p class="col-sub">739 E Congress St, Allentown, PA 18109<br />137 Willow St, Yonkers, NY</p>
           <ul class="price-rows">
             <li><span class="veh">Same-day turnaround<small>Drop off in the morning, drive out glowing tonight</small></span></li>
             <li><span class="veh">Full shop setup<small>Every tool, every kit, every color in stock</small></span></li>
@@ -277,9 +304,9 @@
       </div>
       <div class="steps">
         <div class="step reveal"><h3>Pick Your Package</h3><p>Choose ambient, starlight, or the full package for your vehicle type.</p></div>
-        <div class="step reveal"><h3>Lock It In</h3><p>A $100 deposit secures your appointment date. It goes toward your total.</p></div>
-        <div class="step reveal"><h3>Same-Day Install</h3><p>Drop off in the morning — or we come to you. Clean, factory-style wiring, no shortcuts.</p></div>
-        <div class="step reveal"><h3>Drive Out Glowing</h3><p>Full walkthrough of your app controls, colors, and effects before you leave.</p></div>
+        <div class="step reveal"><h3>Lock It In</h3><p>Pick your day and drop-off time online and pay the $100 deposit by card. Your date is locked in on the spot, and it goes toward your total.</p></div>
+        <div class="step reveal"><h3>Same-Day Install</h3><p>Drop off at the time you booked — or we come to you. Clean, factory-style wiring, no shortcuts.</p></div>
+        <div class="step reveal"><h3>Drive Out Glowing</h3><p>We call you as soon as it's done. Full walkthrough of your app controls, colors, and effects before you leave.</p></div>
       </div>
     </div>
   </section>
@@ -349,11 +376,15 @@
         </details>
         <details class="reveal">
           <summary>Where are you located — and do you travel?</summary>
-          <p class="faq-a">Our shop is at 739 E Congress St, Allentown, PA 18109 — and yes, we travel. We serve PA, New York, and New Jersey with mobile installs. Mobile installs add a travel fee based on your location — tell us where you are when you book and we'll quote it upfront, no surprises.</p>
+          <p class="faq-a">We have two shops: 739 E Congress St, Allentown, PA 18109 and 137 Willow St, Yonkers, NY — and yes, we travel. We serve PA, New York, and New Jersey with mobile installs. Mobile installs add a travel fee based on your location — tell us where you are when you book and we'll quote it upfront, no surprises.</p>
         </details>
         <details class="reveal">
           <summary>How do I lock in an appointment?</summary>
-          <p class="faq-a">Send a booking request (2 minutes), we confirm your date by text, then a $100 deposit locks it in — and it counts toward your total, so it costs you nothing extra.</p>
+          <p class="faq-a">Book online in about 2 minutes: pick your install, a day and a drop-off time, then pay the $100 deposit by card. Your date is locked in on the spot — and the deposit counts toward your total, so it costs you nothing extra.</p>
+        </details>
+        <details class="reveal">
+          <summary>Do you accept Afterpay?</summary>
+          <p class="faq-a">Yes. We accept Afterpay at checkout, so you can split your payment into 4 interest-free installments, subject to Afterpay approval.</p>
         </details>
         <details class="reveal">
           <summary>What if I miss my appointment?</summary>
@@ -372,6 +403,7 @@
       <a href="book.html" class="btn btn-gold btn-lg">Book Your Install</a>
       <div class="contact-links">
         <a href="https://maps.google.com/?q=739+E+Congress+St,+Allentown,+PA+18109" target="_blank" rel="noopener">📍 739 E Congress St, Allentown PA</a>
+        <a href="https://maps.google.com/?q=137+Willow+St,+Yonkers,+NY" target="_blank" rel="noopener">📍 137 Willow St, Yonkers NY</a>
         <a href="tel:+17328121285">📞 (732) 812-1285</a>
         <a href="https://www.instagram.com/a1customs_pa" target="_blank" rel="noopener">📸 @A1customs_pa</a>
         <a href="https://www.facebook.com/people/A1-Customs-PA/61580493064433/" target="_blank" rel="noopener">👍 Facebook</a>
@@ -389,6 +421,7 @@
         <a href="gallery.html">Our Work</a>
         <a href="blog/index.html">Blog</a>
         <a href="book.html">Book</a>
+        <a href="terms.html">Terms</a>
       </div>
       <div class="foot-links">
         <a href="locations/allentown-lehigh-valley.html">Lehigh Valley</a>
@@ -396,7 +429,7 @@
         <a href="locations/new-jersey.html">New Jersey</a>
         <a href="locations/new-york.html">New York</a>
       </div>
-      <p>© 2026 A1 Customs PA · 739 E Congress St, Allentown, PA 18109 · Shop &amp; Mobile Installs · PA · NY · NJ</p>
+      <p>© 2026 A1 Customs PA · 739 E Congress St, Allentown, PA 18109 · 137 Willow St, Yonkers, NY · Shops &amp; Mobile Installs · PA · NY · NJ</p>
     </div>
   </footer>
 

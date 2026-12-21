@@ -10,5 +10,5 @@
  * link" — no broken buttons.
  */
 window.A1_CONFIG = {
-  DEPOSIT_PAYMENT_URL: "",
+  DEPOSIT_PAYMENT_URL: "https://square.link/u/U2WwK2m8",
 };

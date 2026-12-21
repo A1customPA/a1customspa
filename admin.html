@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Schedule — A1 Customs PA</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="assets/img/logo.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,600;1,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .adm { max-width: 860px; margin: 0 auto; padding: 40px 16px 80px; }
+    .adm-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+    .adm-top img { height: 54px; }
+    .panel { margin-bottom: 24px; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+    .row > div { flex: 1 1 180px; }
+    .form-card .row .btn { width: auto; margin-top: 0; }
+    .day { margin-top: 28px; }
+    .day h3 { font-size: 1.1rem; border-bottom: 1px solid var(--line); padding-bottom: 8px; display: flex; justify-content: space-between; gap: 10px; }
+    .day h3 small { color: var(--muted); font-family: var(--font-body); font-style: normal; font-weight: 500; font-size: 0.8rem; }
+    .appt { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; background: var(--bg-2); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-top: 10px; }
+    .appt.cancelled { opacity: 0.45; }
+    .appt small { display: block; color: var(--muted); margin-top: 3px; }
+    .appt a { color: var(--gold); }
+    .tag { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
+    .empty { color: var(--muted); }
+    .src-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .src-head h3 { margin: 0; }
+    .src-tabs { display: flex; gap: 6px; }
+    .src-tabs button { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font: 600 0.78rem var(--font-body); cursor: pointer; }
+    .src-tabs button.on { color: #120c02; background: var(--gold); border-color: transparent; }
+    .src-row { display: grid; grid-template-columns: 96px 1fr 84px; gap: 12px; align-items: center; margin-top: 10px; font-size: 0.92rem; }
+    .src-bar { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+    .src-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(115deg, var(--gold), var(--gold-2)); }
+    .src-num { text-align: right; color: var(--muted); }
+    .src-num b { color: var(--text); }
+    .src-other { margin-top: 14px; font-size: 0.85rem; color: var(--muted); }
+    .err { color: #ff7a7a; font-size: 0.9rem; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="adm">
+    <div class="adm-top">
+      <a href="index.html"><img src="assets/img/logo-transparent.png" alt="A1 Customs PA" /></a>
+      <button class="btn btn-ghost" id="logout" hidden>Log out</button>
+    </div>
+
+    <div class="form-card panel" id="login">
+      <h3>Schedule sign in</h3>
+      <form id="login-form" class="row">
+        <div><label for="key">Password</label><input id="key" type="password" autocomplete="current-password" /></div>
+        <button class="btn btn-gold">Open schedule</button>
+      </form>
+      <p class="err" id="login-err"></p>
+    </div>
+
+    <div id="app" hidden>
+      <div class="form-card panel">
+        <h3>Close a day</h3>
+        <form id="block-form" class="row">
+          <div><label for="block-date">Date</label><input id="block-date" type="date" required /></div>
+          <div><label for="block-note">Note</label><input id="block-note" type="text" placeholder="Day off, walk-in job, holiday…" /></div>
+          <button class="btn btn-gold">Close day</button>
+        </form>
+        <p class="err" id="block-err"></p>
+        <p class="empty" style="font-size:0.85rem; margin-top:10px;">Closing a day stops new online bookings for it. Bookings already on that day stay.</p>
+      </div>
+
+      <div class="form-card panel">
+        <div class="src-head">
+          <h3>Where clients came from</h3>
+          <div class="src-tabs"><button type="button" data-range="last30" class="on">Last 30 days</button><button type="button" data-range="allTime">All time</button></div>
+        </div>
+        <div id="sources"></div>
+      </div>
+
+      <div class="adm-top">
+        <h2 style="margin:0; font-size:1.5rem;">Upcoming</h2>
+        <div class="row">
+          <button class="btn btn-ghost" id="prev">‹ Earlier</button>
+          <button class="btn btn-ghost" id="next">Later ›</button>
+          <button class="btn btn-ghost" id="refresh">Refresh</button>
+        </div>
+      </div>
+      <div id="list"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { dateLabel, addDays, shopToday } from './js/booking-core.mjs';
+    const $ = (id) => document.getElementById(id);
+    const DAYS = 30;
+    let key = '';
+    try { key = sessionStorage.getItem('a1-admin') || ''; } catch {}
+    let from = shopToday();
+    const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    async function api(method, body, qs = '') {
+      const res = await fetch(`/api/admin${qs}`, {
+        method, headers: { 'x-admin-key': key, 'Content-Type': 'application/json' },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { const e = new Error(data.error || 'Request failed'); e.status = res.status; throw e; }
+      return data;
+    }
+
+    async function load() {
+      $('list').innerHTML = '<p class="empty">Loading…</p>';
+      try {
+        const data = await api('GET', null, `?from=${from}&days=${DAYS}`);
+        $('login').hidden = true; $('app').hidden = false; $('logout').hidden = false;
+        try { sessionStorage.setItem('a1-admin', key); } catch {}
+        render(data.items, data.dayUnits);
+        sources = data.sources; renderSources();
+      } catch (e) {
+        if (e.status === 401 || e.status === 503) { $('login').hidden = false; $('app').hidden = true; $('login-err').textContent = key ? e.message : ''; }
+        else $('list').innerHTML = `<p class="err">${esc(e.message)}</p>`;
+      }
+    }
+
+    // Where clients came from: bookings made online that weren't cancelled
+    let sources = null, srcRange = 'last30';
+    function renderSources() {
+      if (!sources) return;
+      const counts = sources[srcRange];
+      const total = Object.values(counts).reduce((a, b) => a + b, 0);
+      const rows = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      $('sources').innerHTML = (total
+        ? rows.map(([name, n]) => `<div class="src-row"><span>${esc(name)}</span><span class="src-bar"><i style="width:${Math.round((n / total) * 100)}%"></i></span><span class="src-num"><b>${n}</b> · ${Math.round((n / total) * 100)}%</span></div>`).join('')
+          + `<p class="src-other">${total} online booking${total === 1 ? '' : 's'} ${srcRange === 'last30' ? 'made in the last 30 days' : 'in total'}. Cancelled bookings aren't counted.</p>`
+        : `<p class="empty">No online bookings ${srcRange === 'last30' ? 'in the last 30 days' : 'yet'}.</p>`)
+        + (srcRange === 'allTime' && sources.other.length ? `<p class="src-other">"Other" answers: ${sources.other.map((t) => `“${esc(t)}”`).join(', ')}</p>` : '');
+    }
+    document.querySelectorAll('.src-tabs button').forEach((b) => b.addEventListener('click', () => {
+      srcRange = b.dataset.range;
+      document.querySelectorAll('.src-tabs button').forEach((x) => x.classList.toggle('on', x === b));
+      renderSources();
+    }));
+
+    function render(items, dayUnits) {
+      const range = `${dateLabel(from, { month: 'short', day: 'numeric' })} to ${dateLabel(addDays(from, DAYS - 1), { month: 'short', day: 'numeric' })}`;
+      if (!items.length) { $('list').innerHTML = `<p class="empty">Nothing booked ${range}.</p>`; return; }
+      const byDay = {};
+      const SHOP = { allentown: 'Allentown', yonkers: 'Yonkers' };
+      items.forEach((a) => (byDay[a.dateISO] ||= []).push(a));
+      $('list').innerHTML = Object.entries(byDay).map(([d, list]) => {
+        // the shop the crew is at that day (set by the first shop drop-off)
+        const shop = list.find((a) => a.status === 'booked' && a.shop)?.shop;
+        const used = list.filter((a) => a.status !== 'cancelled').reduce((n, a) => n + (a.units?.length || 0), 0);
+        return `<div class="day"><h3>${dateLabel(d)}${shop ? ` · ${SHOP[shop] || shop} shop` : ''} <small>${used >= dayUnits ? 'Day full' : `${dayUnits - used} of ${dayUnits} spots open`}</small></h3>
+        ${list.map((a) => a.type === 'blocked' ? `
+          <div class="appt"><div><span class="tag">Closed</span>${a.note ? ` ${esc(a.note)}` : ''}</div>
+            <button class="btn btn-ghost" data-cancel="${a.id}" data-date="${a.dateISO}" data-kind="blocked">Reopen</button></div>` : `
+          <div class="appt ${a.status === 'cancelled' ? 'cancelled' : ''}">
+            <div>${a.time ? `<span class="tag">${esc(a.time)}</span> ` : ''}<b>${esc(a.serviceName)} — ${esc(a.vehicleType)}</b>${a.price ? ` · ${esc(a.price)}` : ''}${a.hours && !a.fullDay ? ` · about ${a.hours} hrs` : ''}${a.units?.length >= dayUnits ? ' · <span class="tag">Full day</span>' : ''}${a.status === 'cancelled' ? ' <span class="tag">Cancelled</span>' : ''}
+              <small>${esc(a.vehicle)} · ${esc(a.installLocation || 'Location not chosen')}${a.city ? ` · ${esc(a.city)}` : ''}</small>
+              ${a.mobileAddress ? `<small><span class="tag">Travel quote needed</span> Come to: ${esc(a.mobileAddress)}</small>` : ''}
+              <small>${esc(a.name)} · <a href="tel:${esc(a.phone)}">${esc(a.phone)}</a> · <a href="mailto:${esc(a.email)}">${esc(a.email)}</a></small>
+              <small>Deposit: $${esc(a.deposit)} paid · ${esc(a.cardLabel)}</small>
+              <small>Found us: ${esc(a.foundUs)}${a.foundUsOther ? ` — ${esc(a.foundUsOther)}` : ''}</small>
+              ${a.notes ? `<small>Notes: ${esc(a.notes)}</small>` : ''}</div>
+            ${a.status === 'cancelled' ? '' : `<button class="btn btn-ghost" data-cancel="${a.id}" data-date="${a.dateISO}">Cancel</button>`}</div>`).join('')}
+        </div>`;
+      }).join('');
+    }
+
+    $('list').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-cancel]');
+      if (!b) return;
+      if (b.dataset.kind !== 'blocked' && b.dataset.armed !== '1') {
+        // two taps to cancel: first tap arms the button
+        b.dataset.armed = '1';
+        b.textContent = 'Tap again to cancel';
+        setTimeout(() => { if (b.isConnected) { b.dataset.armed = ''; b.textContent = 'Cancel'; } }, 4000);
+        return;
+      }
+      b.disabled = true;
+      try { await api('POST', { action: 'cancel', dateISO: b.dataset.date, id: b.dataset.cancel }); load(); }
+      catch (err) { b.disabled = false; b.textContent = err.message; }
+    });
+    $('block-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('block-err').textContent = '';
+      try { await api('POST', { action: 'block', dateISO: $('block-date').value, note: $('block-note').value }); e.target.reset(); load(); }
+      catch (err) { $('block-err').textContent = err.message; }
+    });
+    $('login-form').addEventListener('submit', (e) => { e.preventDefault(); key = $('key').value; load(); });
+    $('logout').addEventListener('click', () => { key = ''; try { sessionStorage.removeItem('a1-admin'); } catch {} location.reload(); });
+    $('prev').addEventListener('click', () => { from = addDays(from, -DAYS); load(); });
+    $('next').addEventListener('click', () => { from = addDays(from, DAYS); load(); });
+    $('refresh').addEventListener('click', load);
+    if (key) load();
+  </script>
+</body>
+</html>

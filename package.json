@@ -1,0 +1,10 @@
+{
+  "name": "a1customspa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A1 Customs PA: site + on-site checkout ($100 deposit charged via Square)",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}

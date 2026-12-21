@@ -35,7 +35,7 @@
       <div class="section-head">
         <span class="eyebrow">Book Your Install</span>
         <h2>Reserve Your <span class="gold-text">Appointment</span></h2>
-        <p>Three quick taps and a few details. We'll text you to confirm your date — your $100 deposit locks it in.</p>
+        <p id="book-intro">Three quick taps and a few details. We'll text you to confirm your date — your $100 deposit locks it in.</p>
       </div>
 
       <div class="book-grid">
@@ -43,6 +43,8 @@
         <form class="form-card" name="booking" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="/thanks.html" id="bookform">
           <input type="hidden" name="form-name" value="booking" />
           <input type="hidden" name="service" id="service-field" />
+          <input type="hidden" name="preferred_date" id="date-field" />
+          <input type="hidden" name="deposit" id="deposit-field" value="Not paid yet (request only)" />
           <p style="display:none;"><label>Don't fill this out: <input name="bot-field" /></label></p>
 
           <span class="pick-label" style="margin-top:0;">1 · What are we installing?</span>
@@ -56,7 +58,10 @@
             <label class="pick-card"><input type="radio" name="svc_pick" value="package" />
               <span class="card"><span class="pc-icon">🔥</span><span class="pc-name">Both — Package</span><span class="pc-sub">Best value, one visit</span><span class="pc-price">from $1,050</span></span>
             </label>
-            <label class="pick-card"><input type="radio" name="svc_pick" value="unsure" />
+            <label class="pick-card"><input type="radio" name="svc_pick" value="upholstery" />
+              <span class="card"><span class="pc-icon">🪡</span><span class="pc-name">Upholstery</span><span class="pc-sub">Priced by vehicle · same day</span><span class="pc-price">$400 – $1,000+</span></span>
+            </label>
+            <label class="pick-card pick-wide"><input type="radio" name="svc_pick" value="unsure" />
               <span class="card"><span class="pc-icon">🤔</span><span class="pc-name">Not Sure Yet</span><span class="pc-sub">We'll help you choose</span><span class="pc-price">&nbsp;</span></span>
             </label>
           </div>
@@ -65,19 +70,50 @@
           <div class="pick-grid cols-3" id="veh-grid"><!-- filled by script --></div>
           <p class="pick-error" id="pick-error">Please tap a service and a vehicle type first.</p>
 
-          <div class="your-price" id="your-price">Your price: <b id="price-out"></b> <span style="color:var(--muted); font-size:0.72rem; display:block; margin-top:4px;">Exact quote confirmed by text — $100 deposit counts toward this.</span></div>
+          <div class="your-price" id="your-price">Your price: <b id="price-out"></b> <span style="color:var(--muted); font-size:0.72rem; display:block; margin-top:4px;">Exact quote confirmed by text — your $100 deposit counts toward this.</span></div>
 
           <span class="pick-label">Where should we install it?</span>
-          <div class="pick-grid">
+          <div class="pick-grid cols-3">
             <label class="pick-card"><input type="radio" name="install_location" value="At the shop - Allentown" />
-              <span class="card"><span class="pc-icon">🏁</span><span class="pc-name">At Our Shop</span><span class="pc-sub">739 E Congress St, Allentown PA · no travel fee</span></span>
+              <span class="card"><span class="pc-icon">🏁</span><span class="pc-name">Allentown Shop</span><span class="pc-sub">739 E Congress St, Allentown PA · no travel fee</span></span>
+            </label>
+            <label class="pick-card"><input type="radio" name="install_location" value="At the shop - Yonkers" />
+              <span class="card"><span class="pc-icon">🗽</span><span class="pc-name">Yonkers Shop</span><span class="pc-sub">137 Willow St, Yonkers NY · no travel fee</span></span>
             </label>
             <label class="pick-card"><input type="radio" name="install_location" value="Mobile - come to me" />
               <span class="card"><span class="pc-icon">🚐</span><span class="pc-name">Come To Me</span><span class="pc-sub">Mobile install · travel fee quoted upfront</span></span>
             </label>
           </div>
+          <p class="pick-error" id="loc-error">Please choose the Allentown shop, the Yonkers shop, or a mobile install.</p>
+          <div id="mobile-wrap" style="display:none;">
+            <label for="mobile-address">Where Should We Come To? *</label>
+            <input id="mobile-address" name="mobile_install_address" type="text" autocomplete="street-address" placeholder="Street address, city, state, ZIP" />
+            <p class="form-note" style="text-align:left; margin-top:8px;">We use this to work out your <b>travel fee</b>, which is added on top of the package you pick. We'll text you the travel quote before your install.</p>
+          </div>
 
-          <span class="pick-label">3 · Your details</span>
+          <span class="pick-label">3 · Pick your day &amp; time</span>
+          <div class="cal" id="cal">
+            <div class="cal-head">
+              <button type="button" class="cal-nav" id="cal-prev" aria-label="Previous month">‹</button>
+              <span class="cal-title" id="cal-title"></span>
+              <button type="button" class="cal-nav" id="cal-next" aria-label="Next month">›</button>
+            </div>
+            <div class="cal-dow"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
+            <div class="cal-grid" id="cal-grid"></div>
+          </div>
+          <p class="cal-picked" id="cal-picked">No day picked yet.</p>
+          <div id="time-wrap" style="display:none;">
+            <span class="pick-label" style="margin-top:18px;">Drop-off time</span>
+            <div class="time-grid" id="time-grid"></div>
+            <p class="form-note" id="time-note" style="text-align:left; margin-top:8px;"></p>
+            <p class="form-note" style="text-align:left; margin-top:6px;"><b>Pickup:</b> no pickup time to book — we'll call you as soon as your car is done.</p>
+            <p class="pick-error" id="time-error">Please pick a drop-off time.</p>
+          </div>
+          <input type="hidden" name="preferred_time" id="time-field" />
+          <p class="form-note" style="text-align:left; margin-top:6px;">Online booking opens <b>3 days out</b>. Need it sooner or same-day? <a href="tel:+17328121285" style="color:var(--gold);">Call (732) 812-1285</a> for availability.</p>
+          <p class="pick-error" id="date-error">Please pick a day for your install.</p>
+
+          <span class="pick-label">4 · Your details</span>
           <label for="vehicle">Year / Make / Model *</label>
           <input id="vehicle" name="vehicle" type="text" required placeholder="e.g. 2023 Cadillac Escalade" />
 
@@ -94,8 +130,8 @@
 
           <div class="form-row">
             <div>
-              <label for="email">Email <span style="opacity:.5;">(optional)</span></label>
-              <input id="email" name="email" type="email" placeholder="you@email.com" />
+              <label for="email">Email * <span style="opacity:.5;">(for your receipt)</span></label>
+              <input id="email" name="email" type="email" required placeholder="you@email.com" />
             </div>
             <div>
               <label for="city">Your City / Area <span style="opacity:.5;">(we travel — fee quoted by location)</span></label>
@@ -103,22 +139,33 @@
             </div>
           </div>
 
-          <div class="form-row">
-            <div>
-              <label for="date">Preferred Date *</label>
-              <input id="date" name="preferred_date" type="date" required />
-            </div>
-            <div>
-              <label for="date2">Backup Date <span style="opacity:.5;">(optional)</span></label>
-              <input id="date2" name="backup_date" type="date" />
-            </div>
+          <label for="found-us">How Did You Find Us? *</label>
+          <select id="found-us" name="how_did_you_find_us" required>
+            <option value="" disabled selected>Choose one</option>
+            <option>Instagram</option>
+            <option>Facebook</option>
+            <option>Google</option>
+            <option>TikTok</option>
+            <option>Other</option>
+          </select>
+          <div id="found-other-wrap" style="display:none;">
+            <label for="found-other">Tell Us How You Heard About Us *</label>
+            <input id="found-other" name="how_did_you_find_us_other" type="text" placeholder="e.g. a friend, saw one of your cars, a car meet…" />
           </div>
 
           <label for="notes">Add-Ons / Anything Else? <span style="opacity:.5;">(optional)</span></label>
-          <textarea id="notes" name="notes" rows="3" placeholder="Shooting stars (from $150), sunroof ambient (from $175), custom star logo (from $175), specific colors — tell us your vision."></textarea>
+          <textarea id="notes" name="notes" rows="3" placeholder="Shooting stars (from $150), sunroof ambient (from $175), custom star logo (from $175), footwell / door handle / storage lights ($75 each), specific colors — tell us your vision."></textarea>
 
-          <button type="submit" class="btn btn-gold btn-lg">Request My Appointment</button>
-          <p class="form-note">Takes 2 minutes · No payment needed yet — we'll text you a secure deposit link after confirming your date.</p>
+          <div id="pay-box" style="display:none;">
+            <span class="pick-label">5 · Pay your $100 deposit</span>
+            <div class="pay-summary" id="pay-summary"></div>
+            <div id="card-container"></div>
+            <label class="check"><input type="checkbox" id="policy" /><span>I understand the <b>$100 deposit</b> is charged now, locks in my date, counts toward my total, and is <b>non-refundable</b>. If I miss my appointment I get one make-up date; a second miss forfeits the deposit. I agree to the <a href="terms.html" target="_blank" rel="noopener" style="color:var(--gold);">Booking &amp; Service Terms</a>.</span></label>
+          </div>
+
+          <p class="pick-error" id="form-error"></p>
+          <button type="submit" class="btn btn-gold btn-lg" id="submit-btn">Request My Appointment</button>
+          <p class="form-note" id="submit-note">Takes 2 minutes · No payment needed yet — we'll text you a secure deposit link after confirming your date.</p>
         </form>
 
         <!-- SUMMARY -->
@@ -126,19 +173,25 @@
           <div class="sum-card">
             <h3>How Booking Works</h3>
             <ul>
-              <li><span>1 · Send your request</span><span class="amt">2 min</span></li>
-              <li><span>2 · We confirm by text</span><span class="amt">Fast</span></li>
-              <li><span>3 · Pay deposit to lock date</span><span class="amt">$100</span></li>
-              <li><span>4 · Same-day install</span><span class="amt">⚡</span></li>
+              <li><span id="how-1">1 · Send your request</span><span class="amt" id="how-1a">2 min</span></li>
+              <li><span id="how-2">2 · We confirm by text</span><span class="amt" id="how-2a">Fast</span></li>
+              <li><span id="how-3">3 · Pay deposit to lock date</span><span class="amt" id="how-3a">$100</span></li>
+              <li><span id="how-4">4 · Same-day install</span><span class="amt" id="how-4a">⚡</span></li>
             </ul>
           </div>
           <div class="sum-card">
             <h3>Deposit Policy</h3>
             <ul>
               <li><span>Deposit (applied to total)</span><span class="amt">$100</span></li>
+              <li><span>Refunds</span><span class="amt">Non-refundable</span></li>
               <li><span>Missed appointment</span><span class="amt">1 make-up date</span></li>
               <li><span>Second miss</span><span class="amt">Deposit forfeited</span></li>
+              <li><span><a href="terms.html" target="_blank" rel="noopener" style="color:var(--gold);">Full booking &amp; service terms →</a></span><span class="amt"></span></li>
             </ul>
+          </div>
+          <div class="sum-card">
+            <h3>Pay Your Way</h3>
+            <p style="color:var(--muted); font-size:0.94rem;"><span class="pay-badge">Afterpay</span> accepted at checkout — split your total into 4 interest-free payments. <span style="opacity:.75; font-size:0.8rem;">Subject to Afterpay approval.</span></p>
           </div>
           <div class="sum-card" style="text-align:center;">
             <h3>Prefer To Talk?</h3>
@@ -162,8 +215,9 @@
         <a href="gallery.html">Our Work</a>
         <a href="blog/index.html">Blog</a>
         <a href="book.html">Book</a>
+        <a href="terms.html">Terms</a>
       </div>
-      <p>© 2026 A1 Customs PA · 739 E Congress St, Allentown, PA 18109 · Shop &amp; Mobile Installs · PA · NY · NJ</p>
+      <p>© 2026 A1 Customs PA · 739 E Congress St, Allentown, PA 18109 · 137 Willow St, Yonkers, NY · Shops &amp; Mobile Installs · PA · NY · NJ</p>
     </div>
   </footer>
 
@@ -175,90 +229,6 @@
 
   <script src="js/main.js"></script>
   <script src="js/config.js"></script>
-  <script>
-    (function () {
-      var VEHICLES = {
-        ambient: [
-          { v: "American Car", sub: "Ford, Chevy, Dodge…", price: "$400", exact: true },
-          { v: "Foreign Car", sub: "Mercedes, BMW, Lexus…", price: "$450", exact: true },
-          { v: "Electric Car", sub: "Tesla, Rivian…", price: "$550", exact: false },
-        ],
-        starlight: [
-          { v: "Sedan", sub: "Any make", price: "$750", exact: false },
-          { v: "SUV", sub: "Standard size", price: "$825", exact: false },
-          { v: "Large SUV", sub: "Escalade · Suburban · Denali", price: "$1,150", exact: true },
-        ],
-        package: [
-          { v: "Sedan", sub: "Ambient + starlight", price: "$1,050", exact: false },
-          { v: "SUV", sub: "Ambient + starlight", price: "$1,250", exact: false },
-          { v: "Large SUV", sub: "Escalade · Suburban · Denali", price: "$1,500", exact: false },
-        ],
-        unsure: [
-          { v: "Sedan", sub: "", price: "" },
-          { v: "SUV", sub: "", price: "" },
-          { v: "Large SUV", sub: "", price: "" },
-        ],
-      };
-      var NAMES = { ambient: "Ambient Lighting", starlight: "Starlight Roof", package: "Package (Ambient + Starlight)", unsure: "Not sure yet" };
-      var vehGrid = document.getElementById("veh-grid");
-      var priceBox = document.getElementById("your-price");
-      var priceOut = document.getElementById("price-out");
-      var serviceField = document.getElementById("service-field");
-      var err = document.getElementById("pick-error");
-
-      function render(svc) {
-        vehGrid.innerHTML = VEHICLES[svc].map(function (o, i) {
-          return '<label class="pick-card"><input type="radio" name="veh_pick" value="' + i + '" />' +
-            '<span class="card"><span class="pc-name">' + o.v + "</span>" +
-            (o.sub ? '<span class="pc-sub">' + o.sub + "</span>" : "") +
-            (o.price ? '<span class="pc-price">from ' + o.price + "</span>" : "") +
-            "</span></label>";
-        }).join("");
-      }
-
-      function update() {
-        var svcInput = document.querySelector('input[name="svc_pick"]:checked');
-        var veh = document.querySelector('input[name="veh_pick"]:checked');
-        if (!svcInput) return;
-        var svc = svcInput.value;
-        var o = veh ? VEHICLES[svc][veh.value] : null;
-        if (o) {
-          serviceField.value = NAMES[svc] + " — " + o.v + (o.price ? " (" + "" + o.price + ")" : "");
-          err.style.display = "none";
-          if (o.price) {
-            priceOut.textContent = "from " + o.price;
-            priceBox.style.display = "block";
-          } else {
-            priceBox.style.display = "none";
-          }
-        } else {
-          serviceField.value = "";
-          priceBox.style.display = "none";
-        }
-      }
-
-      document.getElementById("svc-grid").addEventListener("change", function () {
-        render(document.querySelector('input[name="svc_pick"]:checked').value);
-        update();
-      });
-      vehGrid.addEventListener("change", update);
-      render("package");
-
-      // phone field: digits only, even on paste
-      var phoneInput = document.getElementById("phone");
-      phoneInput.addEventListener("input", function () {
-        var digits = phoneInput.value.replace(/\D/g, "");
-        if (phoneInput.value !== digits) phoneInput.value = digits;
-      });
-
-      document.getElementById("bookform").addEventListener("submit", function (e) {
-        if (!serviceField.value) {
-          e.preventDefault();
-          err.style.display = "block";
-          document.getElementById("svc-grid").scrollIntoView({ behavior: "smooth", block: "center" });
-        }
-      });
-    })();
-  </script>
+  <script type="module" src="js/book.js"></script>
 </body>
 </html>
