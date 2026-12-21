@@ -163,4 +163,8 @@ export default async (req) => {
   });
 };
 
-export const config = { path: '/api/checkout' };
+// At most 10 checkout attempts a minute per visitor (stops card-testing bots and spot-holding)
+export const config = {
+  path: '/api/checkout',
+  rateLimit: { windowLimit: 10, windowSize: 60, aggregateBy: ['ip', 'domain'] },
+};

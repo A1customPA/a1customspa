@@ -89,4 +89,8 @@ export default async (req) => {
   return json({ error: 'Unknown action' }, 400);
 };
 
-export const config = { path: '/api/admin' };
+// At most 20 tries a minute per visitor, so the password can't be guessed by brute force
+export const config = {
+  path: '/api/admin',
+  rateLimit: { windowLimit: 20, windowSize: 60, aggregateBy: ['ip', 'domain'] },
+};
