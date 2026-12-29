@@ -22,7 +22,7 @@
     Cache-Control = "public, max-age=86400"
 
 [[headers]]
-  for = "/admin.html"
+  for = "/juice.html"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
 

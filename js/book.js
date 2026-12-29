@@ -2,7 +2,7 @@
 // Checkout mode (Square configured): pick install → pick a day → pay the $100
 // deposit by card → the day is locked in.
 // Request mode (Square not configured or unreachable): the same form is sent
-// as a plain booking request and the shop confirms by text.
+// through the server as an inquiry (nothing paid) and the shop follows up.
 
 import { SERVICES, DEPOSIT, BOOKING, SHOPS } from './catalog.mjs';
 import {
@@ -274,9 +274,33 @@ form.addEventListener('submit', async (e) => {
     $('time-wrap').scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
-  if (!sq.ready) return; // request mode: normal form post → thanks.html
-
   e.preventDefault();
+  if (!sq.ready) {
+    // Card form couldn't load: send it as an inquiry (nothing paid, no time held)
+    const r = Object.fromEntries(new FormData(form));
+    const rb = $('submit-btn');
+    rb.disabled = true;
+    try {
+      const res = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          inquiry: true, interest: `${job().service.name} — ${job().vehicle.v}`, vehicle: r.vehicle, message: r.notes || 'Booking request (card form was unavailable)',
+          name: r.name, phone: r.phone, email: r.email, city: r.city,
+          preferred: `${state.dateISO} at ${BOOKING.times[state.timeIndex] || ''}`,
+          foundUs: r.how_did_you_find_us, foundUsOther: r.how_did_you_find_us_other || '', track: window.A1_TRACK?.get() || null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Something went wrong. Please call or text us.');
+      location.href = 'thanks.html?inquiry=1';
+    } catch (err) {
+      showError('form-error', true, err.message);
+      rb.disabled = false;
+    }
+    return;
+  }
+
   if (!$('policy').checked) return showError('form-error', true, 'Please tick the deposit policy box to continue.');
 
   const btn = $('submit-btn');
@@ -308,7 +332,7 @@ form.addEventListener('submit', async (e) => {
         installLocation: f.install_location || '', mobileAddress: f.mobile_install_address || '', vehicle: f.vehicle, name: f.name, phone: f.phone,
         email: f.email, city: f.city, notes: f.notes,
         foundUs: f.how_did_you_find_us, foundUsOther: f.how_did_you_find_us_other || '',
-        sourceId: result.token, verificationToken, policyAccepted: true,
+        sourceId: result.token, verificationToken, policyAccepted: true, track: window.A1_TRACK?.get() || null,
       }),
     });
     const data = await res.json().catch(() => ({}));

@@ -5,20 +5,22 @@
 
 import crypto from 'node:crypto';
 import {
-  json, squareReady, sq, findOrCreateCustomer, store, claimUnits, releaseUnits, sendToBookingForm,
+  json, squareReady, sq, findOrCreateCustomer, store, claimUnits, releaseUnits, sendToBookingForm, noPaidClaim, trackFrom,
 } from '../lib/server.mjs';
 import { addToSquareCalendar } from '../lib/square-calendar.mjs';
 import { DEPOSIT, FOUND_US, INSTALL_LOCATIONS, BOOKING, SHOPS, shopFor } from '../../js/catalog.mjs';
 import { dateOpen, jobFor, dateLabel } from '../../js/booking-core.mjs';
 
 const clean = (s, n) => String(s || '').trim().slice(0, n);
+// "Via: Google ad (campaign)" for the alert, so the text shows which ad it came from
+const via = (t) => (t?.channel && t.channel !== 'Unknown' ? `Via: ${noPaidClaim(t.channel)}${t.campaign ? ` (${noPaidClaim(t.campaign)})` : ''}` : '');
 
 export default async (req) => {
   if (req.method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
-  if (!squareReady()) return json({ error: 'Online checkout is not switched on yet.' }, 503);
-
   let p;
   try { p = await req.json(); } catch { return json({ error: 'Bad request' }, 400); }
+  if (p?.inquiry === true) return inquiry(p);
+  if (!squareReady()) return json({ error: 'Online checkout is not switched on yet.' }, 503);
 
   const job = jobFor(p.serviceId, p.vehicleIndex);
   const name = clean(p.name, 100);
@@ -120,7 +122,7 @@ export default async (req) => {
     serviceId: job.service.id, serviceName: job.service.name, vehicleType: job.vehicle.v,
     price: job.vehicle.price || job.vehicle.range || '',
     name, email, phone, vehicle, city, installLocation: location, mobileAddress, notes,
-    foundUs, foundUsOther,
+    foundUs, foundUsOther, track: trackFrom(p.track),
     deposit: DEPOSIT.dollars, squarePaymentId: payment.id, squareCustomerId: customer.id,
     receiptUrl: payment.receipt_url || '', cardLabel,
     policyAcceptedAt: new Date().toISOString(), termsVersion: '2026-12-20',
@@ -153,7 +155,7 @@ export default async (req) => {
     how_did_you_find_us_other: foundUsOther,
     // the text alert only carries the fields above plus "notes", so the deposit
     // and where they found us ride along at the front of it
-    notes: [`DEPOSIT PAID $${DEPOSIT.dollars}`, `Found us: ${foundUs}${foundUsOther ? ` (${foundUsOther})` : ''}`, notes].filter(Boolean).join(' | '),
+    notes: [`DEPOSIT PAID $${DEPOSIT.dollars}`, via(record.track), `Found us: ${foundUs}${foundUsOther ? ` (${noPaidClaim(foundUsOther)})` : ''}`, noPaidClaim(notes)].filter(Boolean).join(' | '),
     deposit: `PAID $${DEPOSIT.dollars} online — ${cardLabel}`,
   });
 
@@ -162,6 +164,55 @@ export default async (req) => {
     deposit: DEPOSIT.dollars, cardLabel, receiptUrl: record.receiptUrl,
   });
 };
+
+// ---------- Inquiry (no deposit) ----------
+// A question or quote request from /inquiry.html (or from the booking page when
+// the card form can't load). Nothing is charged and no time is held. It is
+// saved for the schedule page and sent to the owner as an alert that says,
+// first thing, that nothing was paid.
+async function inquiry(p) {
+  if (clean(p.website, 50)) return json({ ok: true, inquiry: true }); // hidden field only bots fill in
+  const name = clean(p.name, 100);
+  const email = clean(p.email, 120).toLowerCase();
+  const phone = clean(p.phone, 30).replace(/\D/g, '');
+  const vehicle = clean(p.vehicle, 120);
+  const interest = clean(p.interest, 120);
+  const city = clean(p.city, 120);
+  const preferred = clean(p.preferred, 80);
+  const message = clean(p.message, 800);
+  const foundUs = FOUND_US.includes(p.foundUs) ? p.foundUs : '';
+  const foundUsOther = clean(p.foundUsOther, 200);
+
+  if (!name || phone.length < 10 || !/^\S+@\S+\.\S+$/.test(email)) {
+    return json({ error: 'Please fill in your name, phone and email.' }, 400);
+  }
+  if (!interest && !message) return json({ error: 'Please tell us what you are interested in.' }, 400);
+  if (!foundUs || (foundUs === 'Other' && !foundUsOther)) {
+    return json({ error: 'Please tell us how you found us.' }, 400);
+  }
+
+  const id = crypto.randomUUID();
+  const record = {
+    id, type: 'inquiry', status: 'new', createdAt: new Date().toISOString(),
+    name, email, phone, vehicle, interest, city, preferred, message, foundUs, foundUsOther,
+    track: trackFrom(p.track),
+  };
+  await store().setJSON(`inq/${id}`, record);
+
+  const source = `${foundUs}${foundUsOther ? ` (${noPaidClaim(foundUsOther)})` : ''}`;
+  await sendToBookingForm({
+    service: `INQUIRY: ${noPaidClaim(interest) || 'see notes'}`,
+    install_location: '',
+    vehicle: noPaidClaim(vehicle), name: noPaidClaim(name), phone, email,
+    city: noPaidClaim(city),
+    preferred_date: preferred ? `Asked about: ${noPaidClaim(preferred)}` : 'No date held',
+    how_did_you_find_us: foundUs,
+    how_did_you_find_us_other: noPaidClaim(foundUsOther),
+    notes: ['INQUIRY ONLY - NOTHING PAID, NO TIME HELD', via(record.track), `Found us: ${source}`, noPaidClaim(message)].filter(Boolean).join(' | '),
+    deposit: 'NOT PAID (inquiry only)',
+  });
+  return json({ ok: true, inquiry: true });
+}
 
 // At most 10 checkout attempts a minute per visitor (stops card-testing bots and spot-holding)
 export const config = {

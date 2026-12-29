@@ -7,7 +7,7 @@
 //   SQUARE_APPLICATION_ID  public, served to the card form
 //   SQUARE_LOCATION_ID     public
 //   SQUARE_ENV             "production" or "sandbox"
-//   ADMIN_KEY              password for /admin.html
+//   ADMIN_KEY              password for the schedule page
 
 import crypto from 'node:crypto';
 import { getStore } from '@netlify/blobs';
@@ -159,13 +159,52 @@ export async function takenByDay(st, fromDate = '') {
 // ---------- Booking alert ----------
 // Posts the booking to the site's Netlify form ("booking"), so the owner's
 // existing email + text alerts fire exactly as they did for booking requests.
+//
+// The form only accepts posts that carry this key (see
+// netlify/edge-functions/guard-booking-form.js). It is worked out from a
+// secret that never leaves the server, so nobody outside can fake an alert.
+export const alertKey = () => {
+  const secret = process.env.SQUARE_ACCESS_TOKEN || process.env.ADMIN_KEY;
+  return secret ? crypto.createHmac('sha256', secret).update('a1-booking-alert').digest('hex') : '';
+};
+
+// ---------- Website tracking ----------
+// Turns what the visitor's browser remembered (ad tags, click ids, the site
+// they came from) into one plain channel name for the schedule page.
+// "ad" is only claimed when the link was tagged as paid or carries Google's
+// ad click id; Instagram/Facebook add their click id to every link, paid or not.
+export function trackFrom(t) {
+  if (!t || typeof t !== 'object') return { channel: 'Unknown' };
+  const s = (v) => (typeof v === 'string' ? v.trim().slice(0, 100) : '');
+  const source = s(t.source).toLowerCase(), medium = s(t.medium).toLowerCase();
+  const campaign = s(t.campaign), content = s(t.content), term = s(t.term);
+  const referrer = s(t.referrer).toLowerCase(), landing = s(t.landing);
+  const paid = /cpc|ppc|paid|ad/.test(medium);
+  const from = (re) => re.test(source) || re.test(referrer);
+  let channel;
+  if (t.google === true || (from(/google/) && paid)) channel = 'Google ad';
+  else if (from(/instagram|^ig$/)) channel = paid ? 'Instagram ad' : 'Instagram';
+  else if (from(/facebook|^fb$|meta/)) channel = paid ? 'Facebook ad' : 'Facebook';
+  else if (t.tiktok === true || from(/tiktok/)) channel = paid || t.tiktok === true ? 'TikTok ad' : 'TikTok';
+  else if (t.meta === true) channel = paid ? 'Instagram/Facebook ad' : 'Instagram/Facebook';
+  else if (from(/google/)) channel = 'Google search';
+  else if (from(/bing|yahoo|duckduckgo/)) channel = 'Other search';
+  else if (source) channel = `Other: ${source}`;
+  else if (referrer) channel = `Other site: ${referrer}`;
+  else channel = 'Direct (typed in or saved link)';
+  return { channel, source, medium, campaign, content, term, referrer, landing };
+}
+
+// Customer-typed text can never claim a deposit was paid
+export const noPaidClaim = (s) => String(s || '').replace(/deposit\s*(is\s*|was\s*|has\s*been\s*)?paid|paid\s*(in\s*full|\$\s*\d+)/gi, '[customer wrote: paid]');
+
 export async function sendToBookingForm(fields) {
   const site = process.env.URL;
   if (!site || /localhost|127\.0\.0\.1/.test(site)) return; // local preview: no form backend
   try {
     const res = await fetch(`${site}/book.html`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'x-alert-key': alertKey() },
       body: new URLSearchParams({ 'form-name': 'booking', ...fields }).toString(),
     });
     if (!res.ok) console.warn('booking form alert failed:', res.status);

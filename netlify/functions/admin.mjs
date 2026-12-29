@@ -1,4 +1,4 @@
-// The owner's private schedule tools, used by /admin.html. Password = ADMIN_KEY env var.
+// The owner's private schedule tools, used by the schedule page. Password = ADMIN_KEY env var.
 //   GET  /api/admin?from=YYYY-MM-DD&days=30          → { items: [...] } bookings + blocked days
 //   POST /api/admin { action: 'cancel', dateISO, id }     frees the day
 //   POST /api/admin { action: 'block', dateISO, note }    closes whatever is left of a day
@@ -45,7 +45,29 @@ export default async (req) => {
 
     const items = all.filter((a) => a.dateISO >= from && a.dateISO <= to)
       .sort((a, b) => (a.dateISO + (a.timeIndex ?? 9) + a.createdAt).localeCompare(b.dateISO + (b.timeIndex ?? 9) + b.createdAt));
-    return json({ items, sources, dayUnits: BOOKING.dayUnits });
+    // Inquiries (no deposit): newest first, open ones before handled ones
+    const inq = await st.list({ prefix: 'inq/' });
+    const allInquiries = (await Promise.all((inq.blobs || []).map((b) => st.get(b.key, { type: 'json', consistency: 'strong' }))))
+      .filter(Boolean);
+    const inquiries = [...allInquiries]
+      .sort((a, b) => (a.status === 'done') - (b.status === 'done') || b.createdAt.localeCompare(a.createdAt))
+      .slice(0, 100);
+
+    // Website tracking: which ad or link brought each booking and inquiry
+    // (recorded automatically; cancelled bookings aren't counted)
+    const tracking = { allTime: {}, last30: {} };
+    const count = (rec, kind) => {
+      if (!rec.track?.channel) return; // made before tracking existed
+      const name = rec.track.channel + (rec.track.campaign ? ` · ${rec.track.campaign}` : '');
+      for (const range of rec.createdAt >= since ? ['allTime', 'last30'] : ['allTime']) {
+        const row = (tracking[range][name] ||= { bookings: 0, inquiries: 0 });
+        row[kind]++;
+      }
+    };
+    for (const a of all) if (a.type === 'booking' && a.status !== 'cancelled') count(a, 'bookings');
+    for (const q of allInquiries) count(q, 'inquiries');
+
+    return json({ items, sources, inquiries, tracking, dayUnits: BOOKING.dayUnits });
   }
 
   if (req.method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
@@ -68,6 +90,17 @@ export default async (req) => {
       });
       if (off && !off.ok) return json({ ok: true, warning: 'Cancelled here, but it could not be removed from the Square calendar. Cancel it in Square too.' });
     }
+    return json({ ok: true });
+  }
+
+  // Inquiries: mark handled / reopen / remove
+  if (p.action === 'inquiry') {
+    if (!/^[\w-]{8,64}$/.test(p.id || '') || !['done', 'new', 'delete'].includes(p.set)) return json({ error: 'Bad request' }, 400);
+    const key = `inq/${p.id}`;
+    const rec = await st.get(key, { type: 'json', consistency: 'strong' });
+    if (!rec) return json({ error: 'Not found' }, 404);
+    if (p.set === 'delete') await st.delete(key);
+    else await st.setJSON(key, { ...rec, status: p.set, handledAt: p.set === 'done' ? new Date().toISOString() : null });
     return json({ ok: true });
   }
 

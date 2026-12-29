@@ -20,8 +20,10 @@
         <li><a href="index.html">Home</a></li>
         <li><a href="gallery.html">Our Work</a></li>
         <li><a href="blog/index.html">Blog</a></li>
+        <li class="nav-inq-li"><a href="inquiry.html">Get Inquiry</a></li>
       </ul>
       <div style="display:flex;align-items:center;gap:14px;">
+        <a href="inquiry.html" class="btn btn-ghost nav-inq">Get Inquiry</a>
         <a href="book.html" class="btn btn-gold">Book Now</a>
         <button class="nav-burger" aria-label="Menu"><span></span><span></span><span></span></button>
       </div>
@@ -90,6 +92,18 @@
         } else {
           fb.textContent = "Your receipt is on its way to your email.";
         }
+        return;
+      }
+      // Inquiry (no deposit): nothing was paid and no date is held
+      if (/[?&]inquiry=1/.test(location.search)) {
+        document.getElementById("thanks-eyebrow").textContent = "Inquiry Received ⚡";
+        document.getElementById("thanks-title").innerHTML = 'We Got Your <span class="gold-text">Message</span>';
+        document.getElementById("thanks-sub").textContent = "Thanks for reaching out. We'll get back to you by text or call. Nothing was charged and no date is held yet.";
+        var note = document.getElementById("deposit-fallback");
+        note.textContent = "Ready to lock in a date? ";
+        var b = document.createElement("a");
+        b.href = "book.html"; b.style.color = "var(--gold)"; b.textContent = "Book online with a $100 deposit";
+        note.appendChild(b);
         return;
       }
       var url = (window.A1_CONFIG || {}).DEPOSIT_PAYMENT_URL;

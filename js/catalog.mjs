@@ -33,7 +33,7 @@ export const DEPOSIT = { dollars: 100, cents: 10000, currency: 'USD' };
 //                A full-day job takes every slot and starts at the first time.
 //   dayUnits     how many regular jobs fit in one day (= times x slotCapacity)
 //   closedWeekdays  0 = Sunday … 6 = Saturday
-//   closedDates  ['2027-01-01', …] one-off days off (or block them in /admin.html)
+//   closedDates  ['2027-01-01', …] one-off days off (or block them on the schedule page)
 const TIMES = ['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM', '2:00 PM', '3:00 PM'];
 const SLOT_CAPACITY = 3;
 export const BOOKING = {

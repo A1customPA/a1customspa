@@ -1,5 +1,41 @@
 /* A1 Customs PA — shared behavior */
 
+// ---------- Where this visitor came from ----------
+// Remembers the ad or link that brought the visitor to the site (kept on their
+// own device for 30 days, nothing sent to anyone else). It is attached to a
+// booking or inquiry so the shop can see which ads bring in clients.
+// A newer ad click replaces an older one; plain visits never overwrite an ad.
+window.A1_TRACK = (function () {
+  var KEY = "a1-src", DAYS = 30;
+  var read = function () {
+    try {
+      var v = JSON.parse(localStorage.getItem(KEY) || "null");
+      return v && Date.now() - v.at < DAYS * 86400000 ? v : null;
+    } catch (e) { return null; }
+  };
+  try {
+    var q = new URLSearchParams(location.search);
+    var pick = function (k) { return (q.get(k) || "").slice(0, 100); };
+    var host = "";
+    try { host = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, "") : ""; } catch (e) {}
+    if (host === location.hostname.replace(/^www\./, "")) host = ""; // moving around inside the site
+    var now = {
+      source: pick("utm_source"), medium: pick("utm_medium"), campaign: pick("utm_campaign"),
+      content: pick("utm_content"), term: pick("utm_term"),
+      google: Boolean(q.get("gclid") || q.get("gbraid") || q.get("wbraid")),
+      meta: Boolean(q.get("fbclid")), tiktok: Boolean(q.get("ttclid")),
+      referrer: host.slice(0, 100), landing: location.pathname.slice(0, 100), at: Date.now()
+    };
+    var tagged = now.source || now.campaign || now.google || now.meta || now.tiktok;
+    var old = read();
+    var oldTagged = old && (old.source || old.campaign || old.google || old.meta || old.tiktok);
+    if (tagged || !old || (now.referrer && !oldTagged)) {
+      localStorage.setItem(KEY, JSON.stringify(now));
+    }
+  } catch (e) {}
+  return { get: read };
+})();
+
 // mobile nav
 const burger = document.querySelector(".nav-burger");
 const navLinks = document.querySelector(".nav-links");

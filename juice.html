@@ -73,6 +73,24 @@
           <div class="src-tabs"><button type="button" data-range="last30" class="on">Last 30 days</button><button type="button" data-range="allTime">All time</button></div>
         </div>
         <div id="sources"></div>
+        <p class="src-other">This is what clients picked on the form.</p>
+      </div>
+
+      <div class="form-card panel">
+        <div class="src-head">
+          <h3>Website tracking</h3>
+          <div class="src-tabs" id="trk-tabs"><button type="button" data-trk="last30" class="on">Last 30 days</button><button type="button" data-trk="allTime">All time</button></div>
+        </div>
+        <p class="empty" style="font-size:0.85rem;">Recorded automatically: the ad or link each client clicked before they booked or sent an inquiry.</p>
+        <div id="tracking"></div>
+      </div>
+
+      <div class="form-card panel">
+        <div class="src-head">
+          <h3>Inquiries <small id="inq-count" style="color:var(--muted); font-family:var(--font-body); font-weight:500; font-size:0.8rem;"></small></h3>
+        </div>
+        <p class="empty" style="font-size:0.85rem; margin-bottom:6px;">Questions and quote requests sent from the website. Nothing was paid and no time is held for these.</p>
+        <div id="inquiries"></div>
       </div>
 
       <div class="adm-top">
@@ -114,11 +132,56 @@
         try { sessionStorage.setItem('a1-admin', key); } catch {}
         render(data.items, data.dayUnits);
         sources = data.sources; renderSources();
+        renderInquiries(data.inquiries || []);
+        tracking = data.tracking; renderTracking();
       } catch (e) {
         if (e.status === 401 || e.status === 503) { $('login').hidden = false; $('app').hidden = true; $('login-err').textContent = key ? e.message : ''; }
         else $('list').innerHTML = `<p class="err">${esc(e.message)}</p>`;
       }
     }
+
+    // Website tracking: bookings and inquiries per ad / link
+    let tracking = null, trkRange = 'last30';
+    const via = (t) => (t?.channel ? `<small>Came in through: <b>${esc(t.channel)}</b>${t.campaign ? ` · campaign “${esc(t.campaign)}”` : ''}${t.content ? ` · ad “${esc(t.content)}”` : ''}${t.term ? ` · search “${esc(t.term)}”` : ''}</small>` : '');
+    function renderTracking() {
+      if (!tracking) return;
+      const rows = Object.entries(tracking[trkRange] || {}).sort((a, b) => (b[1].bookings - a[1].bookings) || (b[1].inquiries - a[1].inquiries));
+      const max = Math.max(1, ...rows.map(([, r]) => r.bookings + r.inquiries));
+      $('tracking').innerHTML = rows.length
+        ? rows.map(([name, r]) => `<div class="src-row" style="grid-template-columns: minmax(120px, 1.3fr) 1fr 150px;"><span>${esc(name)}</span><span class="src-bar"><i style="width:${Math.round(((r.bookings + r.inquiries) / max) * 100)}%"></i></span><span class="src-num"><b>${r.bookings}</b> booked · <b>${r.inquiries}</b> inq.</span></div>`).join('')
+        : `<p class="empty" style="margin-top:10px;">Nothing tracked ${trkRange === 'last30' ? 'in the last 30 days' : 'yet'}.</p>`;
+    }
+    document.querySelectorAll('#trk-tabs button').forEach((b) => b.addEventListener('click', () => {
+      trkRange = b.dataset.trk;
+      document.querySelectorAll('#trk-tabs button').forEach((x) => x.classList.toggle('on', x === b));
+      renderTracking();
+    }));
+
+    // Inquiries: no deposit, no time held. Open ones first.
+    function renderInquiries(list) {
+      const open = list.filter((q) => q.status !== 'done').length;
+      $('inq-count').textContent = list.length ? `· ${open} open` : '';
+      $('inquiries').innerHTML = list.length ? list.map((q) => `
+        <div class="appt ${q.status === 'done' ? 'cancelled' : ''}">
+          <div><span class="tag">${q.status === 'done' ? 'Handled' : 'Inquiry'}</span> <b>${esc(q.interest || 'Question')}</b>
+            <small>${esc(new Date(q.createdAt).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}${q.vehicle ? ` · ${esc(q.vehicle)}` : ''}${q.city ? ` · ${esc(q.city)}` : ''}</small>
+            <small>${esc(q.name)} · <a href="tel:${esc(q.phone)}">${esc(q.phone)}</a> · <a href="mailto:${esc(q.email)}">${esc(q.email)}</a></small>
+            ${q.preferred ? `<small>Asked about: ${esc(q.preferred)}</small>` : ''}
+            <small>Found us: ${esc(q.foundUs)}${q.foundUsOther ? ` — ${esc(q.foundUsOther)}` : ''}</small>
+            ${via(q.track)}
+            ${q.message ? `<small>Message: ${esc(q.message)}</small>` : ''}</div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <button class="btn btn-ghost" data-inq="${esc(q.id)}" data-set="${q.status === 'done' ? 'new' : 'done'}">${q.status === 'done' ? 'Reopen' : 'Mark handled'}</button>
+            ${q.status === 'done' ? `<button class="btn btn-ghost" data-inq="${esc(q.id)}" data-set="delete">Remove</button>` : ''}
+          </div></div>`).join('') : '<p class="empty">No inquiries yet.</p>';
+    }
+    $('inquiries').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-inq]');
+      if (!b) return;
+      b.disabled = true;
+      try { await api('POST', { action: 'inquiry', id: b.dataset.inq, set: b.dataset.set }); load(); }
+      catch (err) { b.disabled = false; b.textContent = err.message; }
+    });
 
     // Where clients came from: bookings made online that weren't cancelled
     let sources = null, srcRange = 'last30';
@@ -133,9 +196,9 @@
         : `<p class="empty">No online bookings ${srcRange === 'last30' ? 'in the last 30 days' : 'yet'}.</p>`)
         + (srcRange === 'allTime' && sources.other.length ? `<p class="src-other">"Other" answers: ${sources.other.map((t) => `“${esc(t)}”`).join(', ')}</p>` : '');
     }
-    document.querySelectorAll('.src-tabs button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('.src-tabs button[data-range]').forEach((b) => b.addEventListener('click', () => {
       srcRange = b.dataset.range;
-      document.querySelectorAll('.src-tabs button').forEach((x) => x.classList.toggle('on', x === b));
+      document.querySelectorAll('.src-tabs button[data-range]').forEach((x) => x.classList.toggle('on', x === b));
       renderSources();
     }));
 
@@ -160,6 +223,7 @@
               <small>${esc(a.name)} · <a href="tel:${esc(a.phone)}">${esc(a.phone)}</a> · <a href="mailto:${esc(a.email)}">${esc(a.email)}</a></small>
               <small>Deposit: $${esc(a.deposit)} paid · ${esc(a.cardLabel)}</small>
               <small>Found us: ${esc(a.foundUs)}${a.foundUsOther ? ` — ${esc(a.foundUsOther)}` : ''}</small>
+              ${via(a.track)}
               ${a.notes ? `<small>Notes: ${esc(a.notes)}</small>` : ''}</div>
             ${a.status === 'cancelled' ? '' : `<button class="btn btn-ghost" data-cancel="${a.id}" data-date="${a.dateISO}">Cancel</button>`}</div>`).join('')}
         </div>`;
