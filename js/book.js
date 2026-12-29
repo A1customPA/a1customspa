@@ -293,6 +293,7 @@ form.addEventListener('submit', async (e) => {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Something went wrong. Please call or text us.');
+      try { sessionStorage.setItem('a1-inq-sent', '1'); } catch {}
       location.href = 'thanks.html?inquiry=1';
     } catch (err) {
       showError('form-error', true, err.message);

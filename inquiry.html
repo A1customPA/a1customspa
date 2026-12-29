@@ -184,6 +184,7 @@
         }).then(function (res) {
           return res.json().catch(function () { return {}; }).then(function (data) {
             if (!res.ok) throw new Error(data.error || (res.status === 429 ? "Too many tries. Please wait a minute and send again." : "Something went wrong. Please try again, or call us."));
+            try { sessionStorage.setItem("a1-inq-sent", "1"); } catch (e3) {}
             location.href = "thanks.html?inquiry=1";
           });
         }).catch(function (e2) {

@@ -71,6 +71,21 @@
       if (/[?&]paid=1/.test(location.search)) {
         try { paid = JSON.parse(sessionStorage.getItem("a1-booking") || "null"); } catch (e) {}
       }
+      // Tell Google Analytics what just happened (once per booking / inquiry)
+      var once = function (key, send) {
+        try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, "1"); } catch (e) {}
+        if (typeof gtag === "function") send();
+      };
+      if (paid && paid.ok) {
+        once("a1-ga-" + paid.id, function () {
+          gtag("event", "purchase", { transaction_id: paid.id, value: Number(paid.deposit) || 100, currency: "USD", items: [{ item_name: paid.job || "Booking deposit" }] });
+        });
+      } else if (/[?&]inquiry=1/.test(location.search)) {
+        // the inquiry form leaves a note just before it sends the visitor here
+        var sent = null;
+        try { sent = sessionStorage.getItem("a1-inq-sent"); sessionStorage.removeItem("a1-inq-sent"); } catch (e) {}
+        if (sent && typeof gtag === "function") gtag("event", "generate_lead");
+      }
       if (paid && paid.ok) {
         document.getElementById("thanks-eyebrow").textContent = "Deposit Paid ⚡";
         document.getElementById("thanks-title").innerHTML = 'You\'re <span class="gold-text">Locked In</span>';

@@ -36,6 +36,22 @@ window.A1_TRACK = (function () {
   return { get: read };
 })();
 
+// ---------- Google Analytics (visitor counts) ----------
+// Loaded on every public page (this file is not used by the schedule page).
+// Not loaded in the local preview, so test visits don't count.
+window.dataLayer = window.dataLayer || [];
+function gtag() { dataLayer.push(arguments); }
+(function () {
+  var GA_ID = "G-PJVJ3KNEKG";
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+  var s = document.createElement("script");
+  s.async = true;
+  s.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
+  document.head.appendChild(s);
+  gtag("js", new Date());
+  gtag("config", GA_ID);
+})();
+
 // mobile nav
 const burger = document.querySelector(".nav-burger");
 const navLinks = document.querySelector(".nav-links");
