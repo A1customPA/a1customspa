@@ -12,8 +12,9 @@ import { BOOKING, FOUND_US } from '../../js/catalog.mjs';
 import { isISODate, addDays, shopToday } from '../../js/booking-core.mjs';
 
 function authorized(req) {
-  const want = process.env.ADMIN_KEY || '';
-  const got = req.headers.get('x-admin-key') || '';
+  // spaces around the saved or typed password are ignored (easy to paste one by accident)
+  const want = (process.env.ADMIN_KEY || '').trim();
+  const got = (req.headers.get('x-admin-key') || '').trim();
   if (!want || got.length !== want.length) return false;
   return crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want));
 }
