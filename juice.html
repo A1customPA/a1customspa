@@ -49,7 +49,7 @@
     <div class="form-card panel" id="login">
       <h3>Schedule sign in</h3>
       <form id="login-form" class="row">
-        <div><label for="key">Password</label><input id="key" type="password" autocomplete="current-password" /></div>
+        <div><label for="key">Password</label><input id="key" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" /></div>
         <button class="btn btn-gold">Open schedule</button>
       </form>
       <p class="err" id="login-err"></p>
@@ -250,7 +250,7 @@
       try { await api('POST', { action: 'block', dateISO: $('block-date').value, note: $('block-note').value }); e.target.reset(); load(); }
       catch (err) { $('block-err').textContent = err.message; }
     });
-    $('login-form').addEventListener('submit', (e) => { e.preventDefault(); key = $('key').value; load(); });
+    $('login-form').addEventListener('submit', (e) => { e.preventDefault(); key = $('key').value.trim(); load(); });
     $('logout').addEventListener('click', () => { key = ''; try { sessionStorage.removeItem('a1-admin'); } catch {} location.reload(); });
     $('prev').addEventListener('click', () => { from = addDays(from, -DAYS); load(); });
     $('next').addEventListener('click', () => { from = addDays(from, DAYS); load(); });

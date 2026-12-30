@@ -11,7 +11,7 @@
 
 import crypto from 'node:crypto';
 import { getStore } from '@netlify/blobs';
-import { BOOKING } from '../../js/catalog.mjs';
+import { BOOKING, DEPOSIT } from '../../js/catalog.mjs';
 
 export const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), {
@@ -193,6 +193,46 @@ export function trackFrom(t) {
   else if (referrer) channel = `Other site: ${referrer}`;
   else channel = 'Direct (typed in or saved link)';
   return { channel, source, medium, campaign, content, term, referrer, landing };
+}
+
+// ---------- The owner's text alert ----------
+// The whole text message, written here so it always fits. SMS by Zapier cuts
+// a text at about 153 characters, so the lines are filled in order of
+// importance: heading, name, phone, package (with paid / not paid) and date
+// always go in; car, city and notes get whatever room is left.
+//   kind: 'booking' | 'inquiry'
+const SMS_MAX = 153;
+export function smsText({ kind, name, phone, car, pack, date, city, notes }) {
+  const one = (s) => noPaidClaim(s).replace(/\s+/g, ' ').trim();
+  const head = kind === 'booking' ? 'NEW BOOKING - A1 Customs PA' : 'NEW INQUIRY - A1 Customs PA';
+  const paid = kind === 'booking' ? `DEPOSIT PAID $${DEPOSIT.dollars}` : 'NO DEPOSIT';
+  // must-have lines, each kept to a sensible length
+  const packText = one(pack).slice(0, 26);
+  const dateText = one(date).slice(0, 22);
+  // the name gets whatever the package line leaves, never under 16 characters
+  const nameMax = Math.max(16, 42 - packText.length + (22 - dateText.length) + (17 - paid.length));
+  const must = {
+    name: `Name: ${one(name).slice(0, nameMax)}`,
+    phone: `Phone: ${String(phone || '').replace(/\D/g, '').slice(-10)}`,
+    pack: `Package: ${paid}${packText ? ` - ${packText}` : ''}`,
+    date: `Date: ${dateText}`,
+  };
+  const used = () => [head, must.name, must.phone, must.pack, must.date].join('\n').length;
+  // optional lines share what is left: car first, then city, then notes
+  let room = SMS_MAX - used();
+  const fit = (label, value) => {
+    const v = one(value);
+    const cost = label.length + 2; // the line break and the space after the label
+    if (!v || room < cost + Math.min(v.length, 12)) return ''; // no room for a useful amount: leave the line out
+    const line = `${label} ${v.slice(0, room - cost)}`;
+    room -= line.length + 1;
+    return line;
+  };
+  const carLine = fit('Car:', car);
+  const cityLine = fit('City:', city);
+  const notesLine = fit('Notes:', notes);
+  // same order as the text has always used
+  return [head, must.name, must.phone, carLine, must.pack, must.date, cityLine, notesLine].filter(Boolean).join('\n');
 }
 
 // Customer-typed text can never claim a deposit was paid

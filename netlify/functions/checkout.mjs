@@ -5,7 +5,7 @@
 
 import crypto from 'node:crypto';
 import {
-  json, squareReady, sq, findOrCreateCustomer, store, claimUnits, releaseUnits, sendToBookingForm, noPaidClaim, trackFrom,
+  json, squareReady, sq, findOrCreateCustomer, store, claimUnits, releaseUnits, sendToBookingForm, noPaidClaim, trackFrom, smsText,
 } from '../lib/server.mjs';
 import { addToSquareCalendar } from '../lib/square-calendar.mjs';
 import { DEPOSIT, FOUND_US, INSTALL_LOCATIONS, BOOKING, SHOPS, shopFor } from '../../js/catalog.mjs';
@@ -157,6 +157,13 @@ export default async (req) => {
     // and where they found us ride along at the front of it
     notes: [`DEPOSIT PAID $${DEPOSIT.dollars}`, via(record.track), `Found us: ${foundUs}${foundUsOther ? ` (${noPaidClaim(foundUsOther)})` : ''}`, noPaidClaim(notes)].filter(Boolean).join(' | '),
     deposit: `PAID $${DEPOSIT.dollars} online — ${cardLabel}`,
+    // the whole text message, already sized to fit (the Zap sends this as is)
+    sms_text: smsText({
+      kind: 'booking', name, phone, car: vehicle, pack: `${job.service.name.replace('Package (Ambient + Starlight)', 'Ambient+Starlight').replace(/ (Lighting|Roof)$/, '')}, ${job.vehicle.v}`,
+      date: `${dateLabel(p.dateISO, { month: 'short', day: 'numeric' })}, ${time}`,
+      city: mobile ? `MOBILE: ${mobileAddress}` : city,
+      notes: [via(record.track), `Found us: ${foundUs}${foundUsOther ? ` (${foundUsOther})` : ''}`, notes].filter(Boolean).join(' | '),
+    }),
   });
 
   return json({
@@ -210,6 +217,10 @@ async function inquiry(p) {
     how_did_you_find_us_other: noPaidClaim(foundUsOther),
     notes: ['INQUIRY ONLY - NOTHING PAID, NO TIME HELD', via(record.track), `Found us: ${source}`, noPaidClaim(message)].filter(Boolean).join(' | '),
     deposit: 'NOT PAID (inquiry only)',
+    sms_text: smsText({
+      kind: 'inquiry', name, phone, car: vehicle, pack: interest, date: preferred || 'No date held', city,
+      notes: [via(record.track), `Found us: ${source}`, message].filter(Boolean).join(' | '),
+    }),
   });
   return json({ ok: true, inquiry: true });
 }

@@ -122,12 +122,24 @@ h1, h2, h3, h4 {
 .btn-ghost:hover { border-color: var(--gold); color: var(--gold-2); transform: translateY(-2px); }
 .btn-lg { padding: 17px 36px; font-size: 1rem; }
 .nav .btn { padding: 11px 20px; font-size: 0.8rem; }
-/* "Get Inquiry": a button beside Book Now on wide screens, a menu item on phones */
+/* "Get Inquiry": a button beside Book Now on phones and wide screens, a menu item in between */
 .nav-inq-li { display: none; }
 .nav-links a, .nav .btn { white-space: nowrap; }
-@media (max-width: 1040px) {
+@media (min-width: 761px) and (max-width: 1040px) {
   .nav .nav-inq { display: none; }
   .nav-inq-li { display: block; }
+}
+/* phones: the button stays in the top bar next to Book Now, so everything tightens up */
+@media (max-width: 760px) {
+  .nav-inner > div { gap: 8px !important; }
+  .nav .btn { padding: 10px 12px; font-size: 0.72rem; letter-spacing: 0.06em; }
+  .nav-logo img { height: 44px; }
+}
+@media (max-width: 380px) {
+  .nav-inner > div { gap: 6px !important; }
+  .nav .btn { padding: 9px 9px; font-size: 0.66rem; letter-spacing: 0.04em; }
+  .nav-logo img { height: 38px; }
+  .nav-burger { padding: 6px 4px; }
 }
 @media (min-width: 761px) and (max-width: 1040px) {
   .nav-links { gap: 14px; margin-right: 12px; }
